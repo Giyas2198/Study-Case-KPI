@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KPI Vendor Logistik - Input</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* Gaya tambahan untuk copyright di index */
+        .footer-copyright {
+            text-align: center;
+            font-size: 11px;
+            color: #95a5a6;
+            margin-top: 30px;
+            padding-top: 15px;
+            border-top: 1px dashed #ecf0f1;
+            letter-spacing: 0.5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <h2>🚚 Input KPI Vendor</h2>
+        <button onclick="location.href='dashboard.html'" class="btn-nav">📊 Lihat Dashboard & Ranking</button>
+        
+        <form id="kpiForm">
+            <label>Nama Vendor</label>
+            <input type="text" id="vendorName" placeholder="Ketik nama vendor..." required list="vendorSuggestions">
+            <datalist id="vendorSuggestions"></datalist>
+
+            <label>Tipe Sewa</label>
+            <select id="rentalType" onchange="toggleInputType()">
+                <option value="daily">Harian / Oncall</option>
+                <option value="monthly">Kontrak Bulanan</option>
+            </select>
+
+            <div id="oncallSection">
+                <div style="display: flex; gap: 10px;">
+                    <div style="flex: 1;">
+                        <label>Harga Oncall</label>
+                        <input type="number" id="hargaOncall" placeholder="Rp">
+                    </div>
+                    <div style="flex: 1;">
+                        <label>Harga Master (Contract)</label>
+                        <input type="number" id="hargaContract" placeholder="Rp">
+                    </div>
+                </div>
+            </div>
+
+            <div id="monthlySection" style="display: none; background: #f0f7ff; padding: 15px; border-radius: 12px; border: 1px solid #d0e2ff;">
+                <label style="color: #2980b9;">Budget Kontrak / Bulan</label>
+                <input type="number" id="budgetMonthly" placeholder="Contoh: 26000000">
+                
+                <label style="color: #2980b9; margin-top: 10px; display: block;">Waktu Tunggu Bongkar (Hari)</label>
+                <input type="number" id="waitingTime" placeholder="Contoh: 2">
+                <small style="font-size: 10px; color: #7f8c8d;">*Digunakan untuk menghitung estimasi ritase otomatis</small>
+            </div>
+
+            <button type="button" id="btnSaveMaster" class="btn-master" style="margin-top:10px;">💾 Simpan ke Master Vendor</button>
+
+            <hr>
+
+            <label>Tujuan & Waktu Pengiriman</label>
+            <div style="display: flex; gap: 10px;">
+                <select id="customerName" required style="flex: 1;">
+                    <option value="">-- Pilih Customer --</option>
+                    <option value="Customer A">Customer A</option>
+                    <option value="Customer B">Customer B</option>
+                    <option value="Customer C">Customer C</option>
+                </select>
+                <input type="number" id="deliveryTime" placeholder="Jam PP" required style="flex: 0.5;">
+            </div>
+            
+            <div class="safety-check">
+                <p>Status Atribut Safety:</p>
+                <span id="safetyStatus" style="font-weight:bold; color: #e74c3c;">❌ Belum Foto</span>
+                <button type="button" onclick="location.href='safety.html'" class="btn-camera">📸 Ambil Foto Safety</button>
+            </div>
+
+            <button type="submit" class="btn-save">🚀 Simpan & Hitung Skor</button>
+        </form>
+
+        <div class="footer-copyright">
+            © 2026 Giyas - Logistik KPI System
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-firestore-compat.js"></script>
+    
+    <script src="app.js"></script>
+</body>
+</html>

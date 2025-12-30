@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kamera Safety</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body style="background: black; padding: 0;">
+    <div class="camera-container">
+        <video id="video" autoplay playsinline></video>
+        <canvas id="canvas" style="display:none;"></canvas>
+        
+        <div class="controls">
+            <button id="captureBtn">📸 Ambil Foto</button>
+            <button onclick="location.href='index.html'" style="background:#7f8c8d;">Kembali</button>
+        </div>
+    </div>
+
+    <script>
+        const video = document.getElementById('video');
+        const captureBtn = document.getElementById('captureBtn');
+
+        navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } })
+            .then(stream => { video.srcObject = stream; })
+            .catch(err => alert("Akses kamera ditolak/gagal."));
+
+        captureBtn.onclick = () => {
+            const canvas = document.getElementById('canvas');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            canvas.getContext('2d').drawImage(video, 0, 0);
+            
+            // Simpan sementara di browser
+            localStorage.setItem('tempPhoto', canvas.toDataURL('image/jpeg'));
+            alert("Foto berhasil diambil!");
+            location.href = 'index.html';
+        };
+    </script>
+</body>
+</html>

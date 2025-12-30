@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Ranking Vendor</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .badge { padding: 4px 8px; border-radius: 6px; font-size: 10px; font-weight: bold; text-transform: uppercase; }
+        .badge-monthly { background: #e3f2fd; color: #1976d2; border: 1px solid #bbdefb; }
+        .badge-daily { background: #fff3e0; color: #e65100; border: 1px solid #ffe0b2; }
+        .footer-copyright { text-align: center; font-size: 11px; color: #95a5a6; margin-top: 30px; padding-top: 15px; border-top: 1px dashed #ecf0f1; }
+        .photo-preview { width: 100%; height: 160px; object-fit: cover; border-radius: 10px; margin-bottom: 12px; border: 1px solid #eee; }
+        .filter-container { background: #f8f9fa; padding: 10px; border-radius: 12px; margin-bottom: 15px; border: 1px solid #e9ecef; }
+        .filter-label { font-size: 11px; font-weight: bold; color: #7f8c8d; margin-bottom: 5px; display: block; }
+    </style>
+</head>
+<body>
+    <div class="app-container" style="max-width: 600px;">
+        <h2>📊 Dashboard & Ranking</h2>
+        
+        <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+            <button onclick="location.href='index.html'" style="flex:1; background:#34495e; color: white; border-radius: 10px;">+ Input Baru</button>
+            <input type="text" id="searchInput" placeholder="Cari nama vendor..." style="flex:2;" onkeyup="filterVendor()">
+        </div>
+
+        <div class="filter-container">
+            <label class="filter-label">🏆 LIHAT PERINGKAT BERDASARKAN CUSTOMER:</label>
+            <select id="customerFilter" onchange="loadRankingByCustomer()" style="background: white;">
+                <option value="ALL">-- Semua Customer --</option>
+                <option value="Customer A">Customer A</option>
+                <option value="Customer B">Customer B</option>
+                <option value="Customer C">Customer C</option>
+            </select>
+        </div>
+
+        <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+            <button onclick="loadDashboard()" class="btn-tab" id="tabHistory">🕒 History Terbaru</button>
+            <button onclick="loadRankingByCustomer()" class="btn-tab" id="tabRank">🏆 Top Vendor</button>
+        </div>
+        
+        <div id="loading" style="text-align:center; padding: 20px; color: #7f8c8d;">Memuat data...</div>
+        
+        <div id="dashboardList"></div>
+
+        <div class="footer-copyright">
+            © 2026 Giyas - Logistik KPI System
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-firestore-compat.js"></script>
+    
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyAQ9cA0_Emq_EioTTEEec8RDMhcBZqQwQc",
+            authDomain: "vibrasi-50f4e.firebaseapp.com",
+            projectId: "vibrasi-50f4e",
+            storageBucket: "vibrasi-50f4e.firebasestorage.app",
+            messagingSenderId: "886692239716",
+            appId: "1:886692239716:web:25da3b7bfad5dafb3d8271"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        async function loadDashboard() {
+            setTabActive("tabHistory");
+            showStatus("Memuat data...");
+            try {
+                const snapshot = await db.collection("vendor_kpi").orderBy("timestamp", "desc").get();
+                renderData(snapshot, false);
+            } catch (err) {
+                showStatus("Gagal memuat history. " + err.message);
+            }
+        }
+
+        async function loadRankingByCustomer() {
+            setTabActive("tabRank");
+            showStatus("Mengurutkan ranking...");
+            const selectedCust = document.getElementById("customerFilter").value;
+            let query = db.collection("vendor_kpi");
+
+            if (selectedCust !== "ALL") {
+                query = query.where("customer", "==", selectedCust);
+            }
+
+            try {
+                // Menggunakan 'finalScore' (S besar) sesuai data di Firebase
+                const snapshot = await query.orderBy("finalScore", "desc").limit(10).get();
+                renderData(snapshot, true);
+            } catch (err) {
+                console.error(err);
+                showStatus(`<span style="color:red">Gagal memuat ranking.<br><small>Pastikan Index untuk 'finalScore' sudah aktif di Firebase.</small></span>`);
+            }
+        }
+
+        function showStatus(msg) {
+            const loading = document.getElementById("loading");
+            loading.style.display = "block";
+            loading.innerHTML = msg;
+        }
+
+        function setTabActive(tabId) {
+            document.getElementById("tabHistory").style.background = tabId === "tabHistory" ? "#34495e" : "#bdc3c7";
+            document.getElementById("tabRank").style.background = tabId === "tabRank" ? "#f1c40f" : "#bdc3c7";
+        }
+
+        function renderData(snapshot, isRank) {
+            const listDiv = document.getElementById("dashboardList");
+            document.getElementById("loading").style.display = "none";
+            listDiv.innerHTML = "";
+            
+            if (snapshot.empty) {
+                listDiv.innerHTML = "<p style='text-align:center; color:grey; margin-top:20px;'>Data tidak ditemukan.</p>";
+                return;
+            }
+
+            let i = 1;
+            snapshot.forEach(doc => {
+                const data = doc.data();
+                const date = data.timestamp ? data.timestamp.toDate().toLocaleDateString('id-ID') : '-';
+                const typeLabel = data.type === 'monthly' ? 'Kontrak Bulanan' : 'Oncall';
+                const typeClass = data.type === 'monthly' ? 'badge-monthly' : 'badge-daily';
+                const rankIcon = i === 1 ? "🥇" : (i === 2 ? "🥈" : (i === 3 ? "🥉" : `#${i}`));
+
+                listDiv.innerHTML += `
+                    <div class="result-card vendor-item" style="border-left: 6px solid ${isRank ? '#f1c40f' : '#3498db'}; position: relative;">
+                        <button onclick="deleteData('${doc.id}')" class="btn-delete">🗑️</button>
+                        ${isRank ? `<div style="font-size:24px; position:absolute; right:15px; top:10px;">${rankIcon}</div>` : ''}
+                        
+                        <div style="margin-bottom: 8px;">
+                            <span class="badge ${typeClass}">${typeLabel}</span>
+                        </div>
+
+                        ${data.photo ? `<img src="${data.photo}" class="photo-preview">` : ''}
+
+                        <h3 class="vendor-name" style="text-align:left; margin:0;">🚚 ${data.vendor}</h3>
+                        <p style="font-size:11px; color:grey;">📅 ${date} | 👤 <b>${data.customer}</b></p>
+                        
+                        <table style="width:100%; margin-top:10px;">
+                            <tr><td>Info Ritase/Harga</td><td style="text-align:right;">: ${data.detail || '-'}</td></tr>
+                            <tr><td><b>Skor Akhir</b></td><td style="text-align:right;">: <b style="color:#2980b9">${data.finalScore} Poin</b></td></tr>
+                        </table>
+                    </div>
+                `;
+                i++;
+            });
+        }
+
+        function filterVendor() {
+            let input = document.getElementById('searchInput').value.toLowerCase();
+            let items = document.getElementsByClassName('vendor-item');
+            for (let item of items) { 
+                const name = item.querySelector('.vendor-name').innerText.toLowerCase();
+                item.style.display = name.includes(input) ? "block" : "none"; 
+            }
+        }
+
+        async function deleteData(id) {
+            if(confirm("Hapus data ini?")) {
+                try {
+                    await db.collection("vendor_kpi").doc(id).delete();
+                    loadDashboard();
+                } catch (e) { alert("Gagal hapus: " + e); }
+            }
+        }
+
+        loadDashboard();
+    </script>
+</body>
+</html>
